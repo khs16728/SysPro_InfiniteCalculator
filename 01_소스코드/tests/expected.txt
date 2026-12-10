@@ -1,0 +1,99 @@
+======= Welcome to infinite calculator! =======
+Enter the expression in infix notation.
+Input : 233423541354.143543524352+2342314123413.34523453-321341241.12341234
+Result : 2575416323526.365365714352
+Input : 233423541354.143543524352+2342314123413.34523453-321341241.12341234*3423121212.23452323232332432432325423*(73729494719444.4239508234+41341312415454524.12378797047371398071247742167518463)
+Result : -45556132731666192880126676155703705.250188138689702347010478983478965015789793161385422081160798889163666
+Input : 3*4+6/2
+Result : 15
+Input : (1+2*3)/4
+Result : 1.75
+Input : 2(3+2)
+Result : 10
+Input : (1+2)(3+4)
+Result : 21
+Input : (1+2)3
+Result : 9
+Input : 999+1
+Result : 1000
+Input : 99999999999999999999999999999999999999+1
+Result : 100000000000000000000000000000000000000
+Input : 1.5+2.25
+Result : 3.75
+Input : 0.1+0.2
+Result : 0.3
+Input : 3-5
+Result : -2
+Input : 1-1.0001
+Result : -0.0001
+Input : 5-3-1
+Result : 1
+Input : -2*-3
+Result : 6
+Input : -(3+4)
+Result : -7
+Input : --5
+Result : 5
+Input : -0.0
+Result : 0
+Input : 0.000
+Result : 0
+Input : 007.5000
+Result : 7.5
+Input : 123456789012345678901234567890*987654321098765432109876543210
+Result : 121932631137021795226185032733622923332237463801111263526900
+Input : 0.5*0.2
+Result : 0.1
+Input : 1/3
+Result : 0.33333333333333333333
+Input : 10/4
+Result : 2.5
+Input : -7/2
+Result : -3.5
+Input : 1/7
+Result : 0.14285714285714285714
+Input : 22/7
+Result : 3.14285714285714285714
+Input : .5+5.
+Result : 5.5
+Input :   1 +   2  
+Result : 3
+Input : 1/0
+         ^
+Result : Error - division by zero (position 2)
+Input : 5/(3-3)
+         ^
+Result : Error - division by zero (position 2)
+Input : 2 3
+          ^
+Result : Error - missing operator between numbers (position 3)
+Input : (1+2
+            ^
+Result : Error - unmatched '(' (missing ')') (position 5)
+Input : 1+2)
+           ^
+Result : Error - unmatched ')' (position 4)
+Input : ()
+         ^
+Result : Error - empty parentheses (position 2)
+Input : 3.4.5
+           ^
+Result : Error - malformed number (two decimal points) (position 4)
+Input : .
+        ^
+Result : Error - malformed number (position 1)
+Input : 12a
+          ^
+Result : Error - invalid character (position 3)
+Input : 3*
+          ^
+Result : Error - expression ends with an operator (position 3)
+Input : *3
+        ^
+Result : Error - missing operand before operator (position 1)
+Input : 3+*4
+          ^
+Result : Error - missing operand before operator (position 3)
+Input : (-)
+          ^
+Result : Error - missing operand before ')' (position 3)
