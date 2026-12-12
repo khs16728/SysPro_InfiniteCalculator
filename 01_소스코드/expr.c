@@ -64,6 +64,7 @@ static Token *token_new(TokenType type, unsigned long pos)
     Token *t = (Token *)xmalloc(sizeof(Token));
     t->type = type;
     t->num = NULL;
+    t->den = NULL;
     t->pos = pos;
     t->next = NULL;
     return t;
@@ -73,6 +74,8 @@ static void token_free(Token *t)
 {
     if (t->num != NULL)
         bn_free(t->num);
+    if (t->den != NULL)
+        bn_free(t->den);
     free(t);
 }
 
@@ -349,13 +352,34 @@ void to_postfix(TokenQueue *infix, TokenQueue *postfix)
 /* ================================================================== */
 /*  4. 후위식 계산 (피연산자 스택)                                      */
 /*     숫자 -> push,  연산자 -> 두 개 pop 해서 (두번째 op 첫번째) push   */
+/*                                                                      */
+/*  [오차 없는 계산] 값을 "분자 num / 분모 den" 분수로 들고 다닌다.     */
+/*  덧셈·뺄셈·곱셈은 원래 오차가 없고, 나눗셈도 분수로 남겨 두었다가    */
+/*  맨 마지막에 딱 한 번만 나눈다. 그래서 출력되는 소수 P 자리는        */
+/*  항상 정확한 값의 앞 P 자리다. (예전처럼 중간에 나눠 자르면          */
+/*  1.12/3.12*5.12 의 소수 20째 자리부터 틀어졌다.)                    */
+/*  den == NULL 은 분모가 1 이라는 뜻: 나눗셈이 없는 식은 곱셈을 아낀다. */
 /* ================================================================== */
+
+/* x * d  (d 가 NULL 이면 1 로 보고 복사만) */
+static BigNum *mul_or_copy(const BigNum *x, const BigNum *d)
+{
+    return d == NULL ? bn_copy(x) : bn_mul(x, d);
+}
+
+/* 두 분모의 곱 (둘 다 1 이면 NULL 그대로) */
+static BigNum *den_mul(const BigNum *d1, const BigNum *d2)
+{
+    if (d1 == NULL) return d2 == NULL ? NULL : bn_copy(d2);
+    if (d2 == NULL) return bn_copy(d1);
+    return bn_mul(d1, d2);
+}
 
 BigNum *evaluate(TokenQueue *postfix, unsigned long precision, CalcError *err)
 {
     TokenStack st;
     Token *t, *a, *b;
-    BigNum *r = NULL;
+    BigNum *rn = NULL, *rd = NULL, *x, *y, *one, *r;
 
     st.top = NULL;
     err->code = 0;
@@ -368,7 +392,7 @@ BigNum *evaluate(TokenQueue *postfix, unsigned long precision, CalcError *err)
         if (t->type == TK_NEG) {
             a = pop(&st);
             if (a == NULL) goto broken;
-            a->num->sign = -a->num->sign;
+            a->num->sign = -a->num->sign;     /* -(n/d) = (-n)/d */
             bn_normalize(a->num);             /* -0 -> 0 */
             push(&st, a);
             token_free(t);
@@ -382,12 +406,26 @@ BigNum *evaluate(TokenQueue *postfix, unsigned long precision, CalcError *err)
             goto broken;
         }
         switch (t->type) {
-        case TK_ADD: r = bn_add(a->num, b->num); break;
-        case TK_SUB: r = bn_sub(a->num, b->num); break;
-        case TK_MUL: r = bn_mul(a->num, b->num); break;
-        case TK_DIV:
-            r = bn_div(a->num, b->num, precision);
-            if (r == NULL) {
+        case TK_ADD:                          /* a/c + b/d = (a*d + b*c) / (c*d) */
+        case TK_SUB:
+            if (a->den == NULL && b->den == NULL) {
+                rn = (t->type == TK_ADD) ? bn_add(a->num, b->num) : bn_sub(a->num, b->num);
+                rd = NULL;
+            } else {
+                x = mul_or_copy(a->num, b->den);
+                y = mul_or_copy(b->num, a->den);
+                rn = (t->type == TK_ADD) ? bn_add(x, y) : bn_sub(x, y);
+                bn_free(x);
+                bn_free(y);
+                rd = den_mul(a->den, b->den);
+            }
+            break;
+        case TK_MUL:                          /* (a/c) * (b/d) = (a*b) / (c*d) */
+            rn = bn_mul(a->num, b->num);
+            rd = den_mul(a->den, b->den);
+            break;
+        case TK_DIV:                          /* (a/c) / (b/d) = (a*d) / (c*b) */
+            if (bn_is_zero(b->num)) {
                 err->code = 2;
                 err->pos = t->pos;
                 err->msg = "division by zero";
@@ -396,11 +434,15 @@ BigNum *evaluate(TokenQueue *postfix, unsigned long precision, CalcError *err)
                 queue_free(postfix);
                 return NULL;
             }
+            rn = mul_or_copy(a->num, b->den);
+            rd = mul_or_copy(b->num, a->den);
             break;
         default: break;
         }
         bn_free(a->num);                      /* 결과를 a 토큰에 담아 재사용 */
-        a->num = r;
+        if (a->den != NULL) bn_free(a->den);
+        a->num = rn;
+        a->den = rd;
         push(&st, a);
         token_free(b);
         token_free(t);
@@ -411,8 +453,18 @@ BigNum *evaluate(TokenQueue *postfix, unsigned long precision, CalcError *err)
         if (t != NULL) token_free(t);
         goto broken_no_t;
     }
-    r = t->num;
-    t->num = NULL;
+
+    /* 마지막에 한 번만 나누고, 소수점 아래 precision 자리까지만 남긴다(버림).
+       분모가 1 이고 이미 짧으면 그대로 쓴다. */
+    if (t->den == NULL && t->num->scale <= precision) {
+        r = t->num;
+        t->num = NULL;
+    } else {
+        one = bn_new();
+        bn_push_back(one, 1);
+        r = bn_div(t->num, t->den != NULL ? t->den : one, precision);
+        bn_free(one);
+    }
     token_free(t);
     return r;
 

@@ -6,7 +6,8 @@
 
 1) 무작위 수식(긴 소수, 괄호, 단항 -, 암시적 곱셈 2(3+4), 나눗셈)을 만든다.
 2) 파이썬 Fraction(분수, 오차 0)으로 "정답"을 계산한다.
-   - 나눗셈은 C 계산기와 같은 규칙: 소수점 아래 20자리에서 0 방향으로 버림
+   - 계산 도중에는 자르지 않는다(나눗셈도 정확한 분수로).
+   - 마지막 결과만 C 계산기와 같은 규칙으로 표기: 소수점 아래 20자리에서 0 방향으로 버림
 3) ./calc 로 같은 수식을 계산해 한 글자라도 다르면 실패로 보고한다.
 
 ※ 파이썬은 '채점용 정답지'로만 쓴다. 계산기 자체는 100% C 로 구현.
@@ -35,12 +36,15 @@ def rand_number(rng):
     return ip
 
 
-def trunc_div(a, b):
+def exact_div(a, b):
     if b == 0:
         raise DivZero()
-    q = a / b
-    scaled = q * 10 ** PREC
-    t = int(scaled)  # int() 은 0 방향 버림
+    return a / b
+
+
+def trunc(v):
+    """최종 결과를 소수점 아래 PREC 자리에서 0 방향으로 버림"""
+    t = int(v * 10 ** PREC)  # int() 은 0 방향 버림
     return Fraction(t, 10 ** PREC)
 
 
@@ -74,7 +78,7 @@ def gen(rng, depth):
     elif op == "*":
         v = lv * rv
     else:
-        v = trunc_div(lv, rv)
+        v = exact_div(lv, rv)
     return s, v, "bin"
 
 
@@ -106,7 +110,7 @@ def main():
         except DivZero:
             continue
         exprs.append(s)
-        answers.append(fmt(v))
+        answers.append(fmt(trunc(v)))
 
     path = os.path.join(HERE, "_random_cases.txt")
     with open(path, "w") as f:
