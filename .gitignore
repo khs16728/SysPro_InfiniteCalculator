@@ -1,0 +1,20 @@
+# 빌드 결과물 (각자 컴퓨터에서 make 로 생성)
+*.o
+01_소스코드/calc
+01_소스코드/calc_asan
+02_시행착오/t[0-9]_*
+!02_시행착오/t[0-9]_*.c
+
+# 실행 결과 / 테스트 임시 파일
+result.txt
+out.txt
+01_소스코드/tests/_actual.txt
+01_소스코드/tests/_random_cases.txt
+
+# OS가 만드는 파일
+.DS_Store
+__MACOSX/
+*Zone.Identifier
+
+# 제출용 zip 은 제출 직전에 새로 만든다
+*.zip
