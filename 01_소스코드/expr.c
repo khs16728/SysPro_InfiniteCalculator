@@ -169,6 +169,7 @@ int tokenize(const CharList *line, TokenQueue *out, CalcError *err)
     const CharNode *p = line->head;
     unsigned long pos = 0, start;
     int expect_operand = 1, dots, digits;
+    int unary_plus = 0;               /* 토큰을 만들지 않는 단항 + 를 봤는지 ("+" 한 글자 입력 대비) */
     TokenType prev = TK_LPAREN;       /* "직전 토큰" (처음엔 '(' 직후처럼 취급) */
     long depth = 0;
     Token *t;
@@ -235,11 +236,12 @@ int tokenize(const CharList *line, TokenQueue *out, CalcError *err)
             break;
 
         case ')':
+            /* 짝 검사를 먼저: ")" 하나만 들어오면 "빈 괄호"가 아니라 "짝 없는 )" */
+            if (depth == 0)
+                return fail(err, out, pos, "unmatched ')'");
             if (expect_operand)
                 return fail(err, out, pos, prev == TK_LPAREN ? "empty parentheses"
                                                              : "missing operand before ')'");
-            if (depth == 0)
-                return fail(err, out, pos, "unmatched ')'");
             enqueue(out, token_new(TK_RPAREN, pos));
             depth--;
             prev = TK_RPAREN;
@@ -251,7 +253,9 @@ int tokenize(const CharList *line, TokenQueue *out, CalcError *err)
                 if (c == '-') {
                     enqueue(out, token_new(TK_NEG, pos));
                     prev = TK_NEG;
-                }                             /* 단항 + 는 그냥 무시 */
+                } else {                      /* 단항 + 는 토큰 없이 무시 */
+                    unary_plus = 1;
+                }
             } else {
                 enqueue(out, token_new(c == '+' ? TK_ADD : TK_SUB, pos));
                 prev = (c == '+') ? TK_ADD : TK_SUB;
@@ -274,8 +278,11 @@ int tokenize(const CharList *line, TokenQueue *out, CalcError *err)
         p = p->next; pos++;
     }
 
-    if (out->head == NULL)                    /* 빈 줄: 오류는 아님 */
-        return 1;
+    if (out->head == NULL) {
+        if (unary_plus)                       /* "+" 만 있는 줄: 빈 줄이 아니라 오류 */
+            return fail(err, out, pos, "expression ends with an operator");
+        return 1;                             /* 빈 줄: 오류는 아님 */
+    }
     if (expect_operand)
         return fail(err, out, pos, "expression ends with an operator");
     if (depth > 0)
