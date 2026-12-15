@@ -6,7 +6,7 @@
  *   ./calc input                   파일 이름으로 읽기
  *   ./calc input result.txt        결과를 화면 + 파일에 저장
  *   옵션  -v     후위표기식(postfix)도 출력 (발표 시연용)
- *         -p N   나눗셈 결과를 소수점 아래 N 자리까지 (기본 20)
+ *         -p N   결과를 소수점 아래 N 자리까지 표기, 그 아래는 버림 (기본 20)
  *
  * 입력 파일의 한 줄 = 수식 하나. 빈 줄은 건너뛴다.
  */
@@ -68,7 +68,8 @@ int main(int argc, char *argv[])
                 return EXIT_FAILURE;
             }
             precision = strtoul(arg, &endp, 10);
-            if (*endp != '\0' || precision > 1000) { usage(argv[0]); return EXIT_FAILURE; }
+            /* endp == arg : 숫자가 하나도 없음 (예: -p "") */
+            if (endp == arg || *endp != '\0' || precision > 1000) { usage(argv[0]); return EXIT_FAILURE; }
         } else if (argv[i][0] == '-' && argv[i][1] != '\0') {
             usage(argv[0]);
             return EXIT_FAILURE;
@@ -82,6 +83,11 @@ int main(int argc, char *argv[])
         }
     }
 
+    /* 입력과 출력이 같은 파일이면 "w" 로 여는 순간 입력이 지워진다 */
+    if (in_name != NULL && out_name != NULL && strcmp(in_name, out_name) == 0) {
+        fprintf(stderr, "Error: input and output file are the same ('%s')\n", in_name);
+        return EXIT_FAILURE;
+    }
     if (in_name != NULL && (in = fopen(in_name, "r")) == NULL) {
         fprintf(stderr, "Error: cannot open input file '%s'\n", in_name);
         return EXIT_FAILURE;
@@ -138,6 +144,12 @@ int main(int argc, char *argv[])
         out_str(stdout, out, "\n");
         bn_free(result);
         n_ok++;
+    }
+
+    /* EOF 와 읽기 실패는 getc 가 똑같이 EOF 를 돌려주므로 따로 확인 (예: 디렉터리를 입력으로 준 경우) */
+    if (ferror(in)) {
+        fprintf(stderr, "Error: failed while reading input\n");
+        n_err++;
     }
 
     if (verbose)

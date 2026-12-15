@@ -1,4 +1,0 @@
-======= Welcome to infinite calculator! =======
-Enter the expression in infix notation.
-Input : 123654.12345/1332.22311
-Result : 92.8178790187

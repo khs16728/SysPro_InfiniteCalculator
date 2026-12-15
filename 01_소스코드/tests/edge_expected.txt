@@ -1,0 +1,42 @@
+======= Welcome to infinite calculator! =======
+Enter the expression in infix notation.
+Input : +
+         ^
+Result : Error - expression ends with an operator (position 2)
+Input : ++
+          ^
+Result : Error - expression ends with an operator (position 3)
+Input : )
+        ^
+Result : Error - unmatched ')' (position 1)
+Input : ())
+         ^
+Result : Error - empty parentheses (position 2)
+Input : -+-+-3
+Result : -3
+Input : 2(3)4(5)
+Result : 120
+Input : 2.(3)
+Result : 6
+Input : .5.5
+          ^
+Result : Error - malformed number (two decimal points) (position 3)
+Input : 0/0
+         ^
+Result : Error - division by zero (position 2)
+Input : 1/0.000
+         ^
+Result : Error - division by zero (position 2)
+Input : -(0)*-1
+Result : 0
+Input : 1	+	2
+Result : 3
+Input : 2×3
+         ^
+Result : Error - invalid character (position 2)
+Input : 1e5+1
+         ^
+Result : Error - invalid character (position 2)
+Input : 1,000+1
+         ^
+Result : Error - invalid character (position 2)

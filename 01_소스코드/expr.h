@@ -42,7 +42,8 @@ typedef enum {
 
 typedef struct Token {
     TokenType type;
-    BigNum *num;            /* TK_NUM 일 때만 사용 */
+    BigNum *num;            /* TK_NUM 일 때만 사용 (계산 중에는 분자) */
+    BigNum *den;            /* 계산 중의 분모. NULL 이면 1 (나눗셈이 없었음) */
     unsigned long pos;      /* 입력에서의 위치(오류 표시용) */
     struct Token *next;     /* 큐/스택 연결 (같은 노드를 옮겨 다님) */
 } Token;
